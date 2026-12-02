@@ -1,7 +1,7 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-"name": "io.github.Vitexus/abraflexi",
-  "title": "AbraFlexi",
+  "name": "io.github.Vitexus/abraflexi",
+  "title": "AbraFlexi MCP Server",
   "description": "MCP server for AbraFlexi ERP — invoices, contacts, products, bank transactions.",
   "version": "1.5.2",
   "repository": {
@@ -15,7 +15,3902 @@
       "version": "1.5.2",
       "transport": {
         "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "ABRAFLEXI_URL",
+          "description": "AbraFlexi server URL including the port, without the company",
+          "isRequired": true,
+          "isSecret": false,
+          "format": "string",
+          "placeholder": "https://demo.flexibee.eu:5434"
+        },
+        {
+          "name": "ABRAFLEXI_COMPANY",
+          "description": "Company database code (the path segment after /c/ in AbraFlexi URLs)",
+          "isRequired": true,
+          "isSecret": false,
+          "format": "string",
+          "placeholder": "demo_de"
+        },
+        {
+          "name": "ABRAFLEXI_LOGIN",
+          "description": "AbraFlexi user name (not needed when ABRAFLEXI_AUTHSESSID is set)",
+          "isRequired": true,
+          "isSecret": false,
+          "format": "string"
+        },
+        {
+          "name": "ABRAFLEXI_PASSWORD",
+          "description": "Password of ABRAFLEXI_LOGIN (not needed when ABRAFLEXI_AUTHSESSID is set)",
+          "isRequired": true,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "READ_ONLY",
+          "description": "Offer only reading tools; set to false to allow creating, changing and deleting records",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "boolean",
+          "default": "true",
+          "choices": [
+            "true",
+            "false"
+          ]
+        },
+        {
+          "name": "ABRAFLEXI_AUTHSESSID",
+          "description": "Existing AbraFlexi session id, used instead of login and password",
+          "isRequired": false,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "ABRAFLEXI_TIMEOUT",
+          "description": "Request timeout in seconds",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "number",
+          "default": "300"
+        },
+        {
+          "name": "ABRAFLEXI_WEBHOOK_ALLOWED_HOSTS",
+          "description": "Comma-separated host names webhook_register may point to (*.example.com matches sub-domains); unset = no restriction",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "string"
+        }
+      ]
+    }
+  ],
+  "websiteUrl": "https://github.com/VitexSoftware/abraflexi-mcp-server",
+  "_meta": {
+    "io.modelcontextprotocol.registry/publisher-provided": {
+      "cz.vitexsoftware.mcp": {
+        "uuid": "9880eea9-68cb-431d-855b-abe4a28fd523",
+        "author": {
+          "name": "Vítězslav Dvořák",
+          "url": "https://github.com/VitexSoftware"
+        },
+        "category": "accounting",
+        "tags": [
+          "abraflexi",
+          "erp",
+          "accounting",
+          "invoicing"
+        ],
+        "longDescription": [
+          "Invoices issued and received, contacts, products, bank transactions, attachments, labels and webhooks of one AbraFlexi company. Read-only unless READ_ONLY is false."
+        ],
+        "tools": [
+          {
+            "name": "server_info",
+            "description": "Report which AbraFlexi company/instance this MCP server session is bound to. This server is bound to exactly one AbraFlexi company for its whole process lifetime (configured via ABRAFLEXI_URL/ABRAFLEXI_COMPANY). Every other tool's results already belong to this company by construction. Call this tool first whenever the identity of \"the company\" matters to the request (e.g. \"how many invoices did company X issue\"), instead of trying to infer it from record fields such as an invoice's customer/supplier name.",
+            "title": "Server Info",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {},
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "invoice_issued_get",
+            "description": "Get issued invoices (faktura-vydana) from AbraFlexi. Every invoice returned was issued BY the AbraFlexi company this server is bound to (see server_info) - there is no way to query another company's invoices from this server. The 'nazFirmy'/'firma' fields on each record identify the CUSTOMER/counterparty being invoiced, not the issuer.",
+            "title": "Invoice Issued Get",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "ids": {
+                  "anyOf": [
+                    {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "List of invoice IDs to retrieve"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Invoice code to search for"
+                },
+                "datum_vystaveni_od": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Lower bound for issue date (YYYY-MM-DD, inclusive)"
+                },
+                "datum_vystaveni_do": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Upper bound for issue date (YYYY-MM-DD, inclusive)"
+                },
+                "filter_expr": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Additional AbraFlexi filter expression to combine with built-in filters"
+                },
+                "limit": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Maximum number of results"
+                },
+                "detail": {
+                  "default": "summary",
+                  "type": "string",
+                  "description": "Detail level (summary, id, full, custom:field1,field2)"
+                },
+                "add_row_count": {
+                  "default": false,
+                  "type": "boolean",
+                  "description": "Include the total number of matching records in the response"
+                }
+              },
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "invoice_issued_create",
+            "description": "Create a new issued invoice in AbraFlexi.",
+            "title": "Invoice Issued Create",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": false,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "kod": {
+                  "type": "string",
+                  "description": "Invoice code (unique identifier)"
+                },
+                "firma": {
+                  "type": "string",
+                  "description": "Customer reference (e.g., 'code:CUSTOMER01')"
+                },
+                "datum_vystaveni": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Issue date (YYYY-MM-DD format)"
+                },
+                "polozky": {
+                  "anyOf": [
+                    {
+                      "items": {
+                        "additionalProperties": true,
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Invoice items/lines"
+                },
+                "extra_fields": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Additional invoice fields"
+                }
+              },
+              "required": [
+                "kod",
+                "firma"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "invoice_issued_update",
+            "description": "Update an existing issued invoice in AbraFlexi.",
+            "title": "Invoice Issued Update",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Invoice ID to update"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Invoice code to update (alternative to id)"
+                },
+                "data": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Fields to update"
+                }
+              },
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "invoice_issued_delete",
+            "description": "Delete an issued invoice from AbraFlexi.",
+            "title": "Invoice Issued Delete",
+            "annotations": {
+              "destructiveHint": true,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Invoice ID to delete"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Invoice code to delete (alternative to id)"
+                }
+              },
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "invoice_received_get",
+            "description": "Get received invoices (faktura-prijata) from AbraFlexi. Every invoice returned was received BY the AbraFlexi company this server is bound to (see server_info) - there is no way to query another company's received invoices from this server. The 'nazFirmy'/'firma' fields on each record identify the SUPPLIER/counterparty who issued the invoice, not the receiving company.",
+            "title": "Invoice Received Get",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "ids": {
+                  "anyOf": [
+                    {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "List of invoice IDs to retrieve"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Invoice code to search for"
+                },
+                "limit": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Maximum number of results"
+                },
+                "detail": {
+                  "default": "summary",
+                  "type": "string",
+                  "description": "Detail level (summary, id, full, custom:field1,field2)"
+                }
+              },
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "invoice_received_create",
+            "description": "Create a new received invoice in AbraFlexi.",
+            "title": "Invoice Received Create",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": false,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "kod": {
+                  "type": "string",
+                  "description": "Invoice code (unique identifier)"
+                },
+                "firma": {
+                  "type": "string",
+                  "description": "Supplier reference (e.g., 'code:SUPPLIER01')"
+                },
+                "datum_vystaveni": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Issue date (YYYY-MM-DD format)"
+                },
+                "polozky": {
+                  "anyOf": [
+                    {
+                      "items": {
+                        "additionalProperties": true,
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Invoice items/lines"
+                },
+                "extra_fields": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Additional invoice fields"
+                }
+              },
+              "required": [
+                "kod",
+                "firma"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "company_create",
+            "description": "Create a brand-new AbraFlexi company (accounting unit) at the server root. Unlike every other *_create tool, this does NOT operate on the company configured via ABRAFLEXI_COMPANY - it calls the server-level \"/admin/zalozeni-firmy\" endpoint, which requires a REST user with server-admin/license-level rights (not just rights on one company).",
+            "title": "Company Create",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": false,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "Display name of the new company. The company identifier\n(dbNazev, used as {company} in later /c/{company}/... calls) is\nderived from this automatically."
+                },
+                "country": {
+                  "default": "CZ",
+                  "type": "string",
+                  "description": "Legislation - \"CZ\" or \"SK\"."
+                },
+                "org_type": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Organization type, e.g. \"PODNIKATELE+PU\" (double-entry\nbookkeeping), \"PODNIKATELE+DE\" (tax records), \"NEZISKOVE\",\n\"ROZPOCTOVE\" for CZ; \"PODNIKATELIA+PU\" for SK."
+                },
+                "ic": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Company registration number (ICO) - auto-fills VAT payer\nstatus, registered seat and other fields from the ARES registry."
+                },
+                "vatid": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "VAT ID (DIC), if not auto-filled via ic."
+                },
+                "use_demo": {
+                  "default": false,
+                  "type": "boolean",
+                  "description": "Seed the new company with demo data (CZ + PODNIKATELE+PU only)."
+                },
+                "extra_fields": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Any additional query parameters to pass through."
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "contact_get",
+            "description": "Get contacts/companies (adresar) from AbraFlexi. These are address-book entries (customers, suppliers, other contacts) belonging to the AbraFlexi company this server is bound to (see server_info) - they are business partners of that company, not the company itself.",
+            "title": "Contact Get",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "ids": {
+                  "anyOf": [
+                    {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "List of contact IDs to retrieve"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Contact code to search for"
+                },
+                "nazev": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Contact name to search for (partial match)"
+                },
+                "limit": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Maximum number of results"
+                },
+                "detail": {
+                  "default": "summary",
+                  "type": "string",
+                  "description": "Detail level (summary, id, full, custom:field1,field2)"
+                }
+              },
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "contact_create",
+            "description": "Create a new contact/company in AbraFlexi.",
+            "title": "Contact Create",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": false,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "kod": {
+                  "type": "string",
+                  "description": "Contact code (unique identifier)"
+                },
+                "nazev": {
+                  "type": "string",
+                  "description": "Contact name"
+                },
+                "email": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Email address"
+                },
+                "tel": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Phone number"
+                },
+                "extra_fields": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Additional contact fields"
+                }
+              },
+              "required": [
+                "kod",
+                "nazev"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "contact_update",
+            "description": "Update an existing contact/company in AbraFlexi.",
+            "title": "Contact Update",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Contact ID to update"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Contact code to update (alternative to id)"
+                },
+                "data": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Fields to update"
+                }
+              },
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "contact_delete",
+            "description": "Delete a contact/company from AbraFlexi.",
+            "title": "Contact Delete",
+            "annotations": {
+              "destructiveHint": true,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Contact ID to delete"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Contact code to delete (alternative to id)"
+                }
+              },
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "product_get",
+            "description": "Get products (cenik) from AbraFlexi. These are price-list entries belonging to the AbraFlexi company this server is bound to (see server_info).",
+            "title": "Product Get",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "ids": {
+                  "anyOf": [
+                    {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "List of product IDs to retrieve"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Product code to search for"
+                },
+                "nazev": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Product name to search for (partial match)"
+                },
+                "limit": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Maximum number of results"
+                },
+                "detail": {
+                  "default": "summary",
+                  "type": "string",
+                  "description": "Detail level (summary, id, full, custom:field1,field2)"
+                }
+              },
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "product_create",
+            "description": "Create a new product in AbraFlexi.",
+            "title": "Product Create",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": false,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "kod": {
+                  "type": "string",
+                  "description": "Product code (unique identifier)"
+                },
+                "nazev": {
+                  "type": "string",
+                  "description": "Product name"
+                },
+                "cena": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Product price"
+                },
+                "extra_fields": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Additional product fields"
+                }
+              },
+              "required": [
+                "kod",
+                "nazev"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "product_update",
+            "description": "Update an existing product in AbraFlexi.",
+            "title": "Product Update",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Product ID to update"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Product code to update (alternative to id)"
+                },
+                "data": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Fields to update"
+                }
+              },
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "product_delete",
+            "description": "Delete a product from AbraFlexi.",
+            "title": "Product Delete",
+            "annotations": {
+              "destructiveHint": true,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Product ID to delete"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Product code to delete (alternative to id)"
+                }
+              },
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "bank_transaction_get",
+            "description": "Get bank transactions (banka) from AbraFlexi. These are bank transactions belonging to the AbraFlexi company this server is bound to (see server_info).",
+            "title": "Bank Transaction Get",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "ids": {
+                  "anyOf": [
+                    {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "List of transaction IDs to retrieve"
+                },
+                "limit": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Maximum number of results"
+                },
+                "detail": {
+                  "default": "summary",
+                  "type": "string",
+                  "description": "Detail level (summary, id, full, custom:field1,field2)"
+                }
+              },
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "bank_transaction_create",
+            "description": "Create a new bank transaction in AbraFlexi.",
+            "title": "Bank Transaction Create",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": false,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "kod": {
+                  "type": "string",
+                  "description": "Transaction code (unique identifier)"
+                },
+                "banka": {
+                  "type": "string",
+                  "description": "Bank account reference (e.g., 'code:BANKA-CZK')"
+                },
+                "datum_vystaveni": {
+                  "type": "string",
+                  "description": "Transaction date (YYYY-MM-DD format)"
+                },
+                "castka": {
+                  "type": "number",
+                  "description": "Transaction amount, VAT-exempt (sets sumOsv on an\nitemless document; use extra_fields for a VAT-split amount\nor actual polozkyDokladu line items instead)"
+                },
+                "typ_pohybu": {
+                  "default": "prijem",
+                  "type": "string",
+                  "description": "Movement direction - 'prijem' (income, default) or\n'vydej' (expense)"
+                },
+                "typ_dokladu": {
+                  "default": "STANDARD",
+                  "type": "string",
+                  "description": "Document type code (see the typ-banka evidence);\ndefaults to 'STANDARD'"
+                },
+                "popis": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Transaction description"
+                },
+                "firma": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Related contact reference (e.g., 'code:CUSTOMER01')"
+                },
+                "extra_fields": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Additional transaction fields"
+                }
+              },
+              "required": [
+                "kod",
+                "banka",
+                "datum_vystaveni",
+                "castka"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "evidence_get",
+            "description": "Get records from any AbraFlexi evidence.",
+            "title": "Evidence Get",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "evidence": {
+                  "type": "string",
+                  "description": "Evidence name (e.g., 'faktura-vydana', 'adresar', 'cenik')"
+                },
+                "ids": {
+                  "anyOf": [
+                    {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "List of record IDs to retrieve"
+                },
+                "filter_expr": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "AbraFlexi filter expression"
+                },
+                "limit": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Maximum number of results"
+                },
+                "detail": {
+                  "default": "summary",
+                  "type": "string",
+                  "description": "Detail level (summary, id, full, custom:field1,field2)"
+                },
+                "start": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Zero-based offset of the first record to return (pagination)"
+                },
+                "order": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Column name to sort by"
+                },
+                "order_direction": {
+                  "default": "A",
+                  "type": "string",
+                  "description": "\"A\" for ascending (default) or \"D\" for descending"
+                },
+                "add_row_count": {
+                  "default": false,
+                  "type": "boolean",
+                  "description": "Include the total number of matching records in the response"
+                },
+                "relations": {
+                  "anyOf": [
+                    {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Sub-evidences to include in the response (e.g. ['polozkyFaktury'])"
+                },
+                "company": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Company identifier (dbNazev) to query instead of the\nserver's default ABRAFLEXI_COMPANY - e.g. to read another\ncompany's 'uzivatele' (user access) evidence"
+                }
+              },
+              "required": [
+                "evidence"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "evidence_create",
+            "description": "Create a new record in any AbraFlexi evidence.",
+            "title": "Evidence Create",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": false,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "evidence": {
+                  "type": "string",
+                  "description": "Evidence name (e.g., 'faktura-vydana', 'adresar', 'cenik')"
+                },
+                "data": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "description": "Record data as dictionary"
+                },
+                "company": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Company identifier (dbNazev) to write to instead of the\nserver's default ABRAFLEXI_COMPANY - e.g. to grant a user\naccess by inserting into another company's 'uzivatele' evidence"
+                }
+              },
+              "required": [
+                "evidence",
+                "data"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "evidence_update",
+            "description": "Update a record in any AbraFlexi evidence.",
+            "title": "Evidence Update",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "evidence": {
+                  "type": "string",
+                  "description": "Evidence name (e.g., 'faktura-vydana', 'adresar', 'cenik')"
+                },
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record ID to update"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record code to update (alternative to id)"
+                },
+                "data": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Fields to update as dictionary"
+                },
+                "remove_external_ids": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "If given, remove external identifiers starting\nwith this prefix (empty string removes all of them) as part of\nthe update"
+                },
+                "company": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Company identifier (dbNazev) to write to instead of the\nserver's default ABRAFLEXI_COMPANY"
+                }
+              },
+              "required": [
+                "evidence"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "evidence_delete",
+            "description": "Delete a record from any AbraFlexi evidence.",
+            "title": "Evidence Delete",
+            "annotations": {
+              "destructiveHint": true,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "evidence": {
+                  "type": "string",
+                  "description": "Evidence name (e.g., 'faktura-vydana', 'adresar', 'cenik')"
+                },
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record ID to delete"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record code to delete (alternative to id)"
+                },
+                "company": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Company identifier (dbNazev) to delete from instead of the\nserver's default ABRAFLEXI_COMPANY"
+                }
+              },
+              "required": [
+                "evidence"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "evidence_attach_file",
+            "description": "Attach a local file to a record in any AbraFlexi evidence.",
+            "title": "Evidence Attach File",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": false,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "evidence": {
+                  "type": "string",
+                  "description": "Evidence name (e.g., 'cenik', 'adresar')"
+                },
+                "filepath": {
+                  "type": "string",
+                  "description": "Path to the local file to attach (read from this server's filesystem)"
+                },
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record ID to attach the file to"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record code to attach the file to (alternative to id)"
+                }
+              },
+              "required": [
+                "evidence",
+                "filepath"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "evidence_lock",
+            "description": "Lock a record in any AbraFlexi evidence, preventing further changes until unlocked.",
+            "title": "Evidence Lock",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "evidence": {
+                  "type": "string",
+                  "description": "Evidence name (e.g., 'faktura-vydana', 'adresar', 'cenik')"
+                },
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record ID to lock"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record code to lock (alternative to id)"
+                }
+              },
+              "required": [
+                "evidence"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "evidence_unlock",
+            "description": "Unlock a record in any AbraFlexi evidence.",
+            "title": "Evidence Unlock",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "evidence": {
+                  "type": "string",
+                  "description": "Evidence name (e.g., 'faktura-vydana', 'adresar', 'cenik')"
+                },
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record ID to unlock"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record code to unlock (alternative to id)"
+                }
+              },
+              "required": [
+                "evidence"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "evidence_lock_for_ucetni",
+            "description": "Lock a record in any AbraFlexi evidence for the accountant (lock-for-ucetni).",
+            "title": "Evidence Lock For Ucetni",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "evidence": {
+                  "type": "string",
+                  "description": "Evidence name (e.g., 'faktura-vydana', 'adresar', 'cenik')"
+                },
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record ID to lock"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record code to lock (alternative to id)"
+                }
+              },
+              "required": [
+                "evidence"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "evidence_storno",
+            "description": "Cancel (storno) a document record in any AbraFlexi evidence.",
+            "title": "Evidence Storno",
+            "annotations": {
+              "destructiveHint": true,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "evidence": {
+                  "type": "string",
+                  "description": "Evidence name (e.g., 'faktura-vydana', 'faktura-prijata')"
+                },
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record ID to cancel"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record code to cancel (alternative to id)"
+                }
+              },
+              "required": [
+                "evidence"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "evidence_perform_action",
+            "description": "Perform a custom business action on a record via its dedicated {id}/{action}.json URL (e.g. paying an invoice), as opposed to the body-level @action attribute used by evidence_lock/evidence_storno/etc.",
+            "title": "Evidence Perform Action",
+            "annotations": {
+              "destructiveHint": true,
+              "idempotentHint": false,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "evidence": {
+                  "type": "string",
+                  "description": "Evidence name (e.g., 'faktura-vydana')"
+                },
+                "action": {
+                  "type": "string",
+                  "description": "Action name (e.g., 'pay')"
+                },
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record ID to act on"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record code to act on (alternative to id)"
+                },
+                "params": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Action parameters"
+                }
+              },
+              "required": [
+                "evidence",
+                "action"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "evidence_mass_update",
+            "description": "Update, or perform an action on, every record of an evidence matching a filter in a single request (Davkove operace).",
+            "title": "Evidence Mass Update",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "evidence": {
+                  "type": "string",
+                  "description": "Evidence name (e.g., 'cenik')"
+                },
+                "filter_expr": {
+                  "type": "string",
+                  "description": "AbraFlexi filter expression selecting the records to affect"
+                },
+                "data": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Fields to set on every matching record"
+                },
+                "action": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "If given, perform this action (e.g. 'lock') on every matching\nrecord instead of (or in addition to) updating fields"
+                }
+              },
+              "required": [
+                "evidence",
+                "filter_expr"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "evidence_batch_insert",
+            "description": "Insert multiple records into an evidence in a single request.",
+            "title": "Evidence Batch Insert",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": false,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "evidence": {
+                  "type": "string",
+                  "description": "Evidence name"
+                },
+                "records": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "description": "List of records to insert"
+                },
+                "atomic": {
+                  "default": false,
+                  "type": "boolean",
+                  "description": "Commit each record independently instead of the whole batch\nas one all-or-nothing transaction"
+                },
+                "dry_run": {
+                  "default": false,
+                  "type": "boolean",
+                  "description": "Validate the batch without persisting anything"
+                }
+              },
+              "required": [
+                "evidence",
+                "records"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "evidence_batch_update",
+            "description": "Update multiple records in an evidence in a single request.",
+            "title": "Evidence Batch Update",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "evidence": {
+                  "type": "string",
+                  "description": "Evidence name"
+                },
+                "records": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "description": "List of records to update (each must include 'id' or 'kod')"
+                },
+                "atomic": {
+                  "default": false,
+                  "type": "boolean",
+                  "description": "Commit each record independently instead of the whole batch\nas one all-or-nothing transaction"
+                },
+                "dry_run": {
+                  "default": false,
+                  "type": "boolean",
+                  "description": "Validate the batch without persisting anything"
+                }
+              },
+              "required": [
+                "evidence",
+                "records"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "evidence_list_attachments",
+            "description": "List attachments (prilohy) of a record in any AbraFlexi evidence.",
+            "title": "Evidence List Attachments",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "evidence": {
+                  "type": "string",
+                  "description": "Evidence name"
+                },
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record ID"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record code (alternative to id)"
+                }
+              },
+              "required": [
+                "evidence"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "evidence_get_attachment",
+            "description": "Get metadata for a single attachment of a record.",
+            "title": "Evidence Get Attachment",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "evidence": {
+                  "type": "string",
+                  "description": "Evidence name"
+                },
+                "attachment_id": {
+                  "type": "string",
+                  "description": "Attachment record identifier"
+                },
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record ID"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record code (alternative to id)"
+                }
+              },
+              "required": [
+                "evidence",
+                "attachment_id"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "evidence_download_attachment",
+            "description": "Download an attachment's raw content to a local file. Does not modify AbraFlexi data; only writes ``output_path`` on the MCP host.",
+            "title": "Evidence Download Attachment",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "evidence": {
+                  "type": "string",
+                  "description": "Evidence name"
+                },
+                "attachment_id": {
+                  "type": "string",
+                  "description": "Attachment record identifier"
+                },
+                "output_path": {
+                  "type": "string",
+                  "description": "Local filesystem path to write the downloaded content to"
+                },
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record ID"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record code (alternative to id)"
+                }
+              },
+              "required": [
+                "evidence",
+                "attachment_id",
+                "output_path"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "evidence_get_attachment_thumbnail",
+            "description": "Download the thumbnail of an image attachment to a local file. Does not modify AbraFlexi data; only writes ``output_path`` on the MCP host.",
+            "title": "Evidence Get Attachment Thumbnail",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "evidence": {
+                  "type": "string",
+                  "description": "Evidence name"
+                },
+                "attachment_id": {
+                  "type": "string",
+                  "description": "Attachment record identifier"
+                },
+                "output_path": {
+                  "type": "string",
+                  "description": "Local filesystem path to write the thumbnail to"
+                },
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record ID"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record code (alternative to id)"
+                },
+                "width": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Requested thumbnail width in pixels"
+                },
+                "height": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Requested thumbnail height in pixels"
+                }
+              },
+              "required": [
+                "evidence",
+                "attachment_id",
+                "output_path"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "evidence_delete_attachment",
+            "description": "Delete an attachment from a record.",
+            "title": "Evidence Delete Attachment",
+            "annotations": {
+              "destructiveHint": true,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "evidence": {
+                  "type": "string",
+                  "description": "Evidence name"
+                },
+                "attachment_id": {
+                  "type": "string",
+                  "description": "Attachment record identifier to delete"
+                },
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record ID"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record code (alternative to id)"
+                }
+              },
+              "required": [
+                "evidence",
+                "attachment_id"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "evidence_export_report",
+            "description": "Export a printable report (PDF/XLSX) for a record, or the whole evidence listing, to a local file. Does not modify AbraFlexi data; only writes ``output_path`` on the MCP host.",
+            "title": "Evidence Export Report",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "evidence": {
+                  "type": "string",
+                  "description": "Evidence name"
+                },
+                "output_path": {
+                  "type": "string",
+                  "description": "Local filesystem path to write the exported report to"
+                },
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record ID to export a report for; the whole evidence listing is\nexported if both id and kod are omitted"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record code (alternative to id)"
+                },
+                "report_format": {
+                  "default": "pdf",
+                  "type": "string",
+                  "description": "\"pdf\" or \"xls\""
+                },
+                "report_name": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Specific report identifier (see evidence_get_reports)"
+                },
+                "report_lang": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Report language (\"cs\", \"sk\", \"en\" or \"de\")"
+                },
+                "report_sign": {
+                  "default": false,
+                  "type": "boolean",
+                  "description": "Whether to electronically sign the exported PDF"
+                }
+              },
+              "required": [
+                "evidence",
+                "output_path"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "evidence_get_qr_code",
+            "description": "Get the payment QR code for a document record. Does not modify AbraFlexi data. Optionally writes a local PNG when ``output_path`` is set; otherwise returns a base64 data URI.",
+            "title": "Evidence Get Qr Code",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "evidence": {
+                  "type": "string",
+                  "description": "Evidence name (e.g., 'faktura-vydana')"
+                },
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record ID"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record code (alternative to id)"
+                },
+                "size": {
+                  "default": 140,
+                  "type": "integer",
+                  "description": "Requested image size in pixels"
+                },
+                "output_path": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "If given, write the PNG to this local path instead of\nreturning it inline as a base64 data URI"
+                }
+              },
+              "required": [
+                "evidence"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "user_query_list",
+            "description": "List saved user-defined queries (uzivatelsky-dotaz) on the bound company.",
+            "title": "User Query List",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "limit": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Maximum number of queries to return"
+                },
+                "detail": {
+                  "default": "custom:id,kod,nazev",
+                  "type": "string",
+                  "description": "AbraFlexi detail level (default returns id/kod/nazev)"
+                }
+              },
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "call_user_query",
+            "description": "Call a saved user-defined query (uzivatelsky dotaz).",
+            "title": "Call User Query",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "query_id": {
+                  "type": "string",
+                  "description": "Identifier of the saved query (id or code from user_query_list)"
+                },
+                "params": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Query parameters; a list value repeats the parameter in the\nURL, matching AbraFlexi's N-arity query parameter syntax"
+                },
+                "method": {
+                  "default": "GET",
+                  "type": "string",
+                  "description": "HTTP method to use (GET or POST)"
+                }
+              },
+              "required": [
+                "query_id"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "evidence_get_properties",
+            "description": "Get the list of properties (fields) supported by an evidence.",
+            "title": "Evidence Get Properties",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "evidence": {
+                  "type": "string",
+                  "description": "Evidence name"
+                }
+              },
+              "required": [
+                "evidence"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "evidence_get_reports",
+            "description": "Get the list of printable reports available for an evidence.",
+            "title": "Evidence Get Reports",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "evidence": {
+                  "type": "string",
+                  "description": "Evidence name"
+                }
+              },
+              "required": [
+                "evidence"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "evidence_get_relations_list",
+            "description": "Get the list of sub-evidences (relations) available for an evidence.",
+            "title": "Evidence Get Relations List",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "evidence": {
+                  "type": "string",
+                  "description": "Evidence name"
+                }
+              },
+              "required": [
+                "evidence"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "evidence_get_sum",
+            "description": "Get summation (totals) for an evidence, optionally filtered.",
+            "title": "Evidence Get Sum",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "evidence": {
+                  "type": "string",
+                  "description": "Evidence name"
+                },
+                "filter_expr": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "AbraFlexi filter expression to scope the summation"
+                },
+                "conditions": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Additional URL parameters to apply to the request"
+                }
+              },
+              "required": [
+                "evidence"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "evidence_get_record_changes",
+            "description": "Get the change history (Prehled zmen zaznamu) of a single record.",
+            "title": "Evidence Get Record Changes",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "evidence": {
+                  "type": "string",
+                  "description": "Evidence name"
+                },
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record ID"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record code (alternative to id)"
+                }
+              },
+              "required": [
+                "evidence"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "evidence_get_labels",
+            "description": "Get all labels (stitky) currently assigned to a record.",
+            "title": "Evidence Get Labels",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "evidence": {
+                  "type": "string",
+                  "description": "Evidence name"
+                },
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record ID"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record code (alternative to id)"
+                }
+              },
+              "required": [
+                "evidence"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "evidence_set_label",
+            "description": "Add a label to a record, keeping its existing labels.",
+            "title": "Evidence Set Label",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "evidence": {
+                  "type": "string",
+                  "description": "Evidence name"
+                },
+                "label": {
+                  "type": "string",
+                  "description": "Label code to assign (e.g. 'code:VIP')"
+                },
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record ID"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record code (alternative to id)"
+                }
+              },
+              "required": [
+                "evidence",
+                "label"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "evidence_unset_label",
+            "description": "Remove specific label(s) from a record, keeping the rest.",
+            "title": "Evidence Unset Label",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "evidence": {
+                  "type": "string",
+                  "description": "Evidence name"
+                },
+                "labels_to_remove": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array",
+                  "description": "Label code(s) to remove"
+                },
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record ID"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record code (alternative to id)"
+                }
+              },
+              "required": [
+                "evidence",
+                "labels_to_remove"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "evidence_unset_labels",
+            "description": "Remove all labels from a record.",
+            "title": "Evidence Unset Labels",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "evidence": {
+                  "type": "string",
+                  "description": "Evidence name"
+                },
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record ID"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Record code (alternative to id)"
+                }
+              },
+              "required": [
+                "evidence"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "changes_enable",
+            "description": "Enable change tracking for the current company (Changes API).",
+            "title": "Changes Enable",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {},
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "changes_disable",
+            "description": "Disable change tracking for the current company (Changes API).",
+            "title": "Changes Disable",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {},
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "changes_status",
+            "description": "Check whether change tracking is currently enabled for the current company.",
+            "title": "Changes Status",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {},
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "changes_get",
+            "description": "Get a page of company-wide recorded changes (Changes API), for incremental synchronization of external systems. Changes are scoped to the AbraFlexi company this server is bound to (see server_info).",
+            "title": "Changes Get",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "start": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Global version to start listing from (inclusive); defaults to\nthe beginning of tracked history"
+                },
+                "limit": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Maximum number of changes to return (server default 100, max 1000)"
+                },
+                "evidences": {
+                  "anyOf": [
+                    {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Restrict the listing to these evidence names"
+                }
+              },
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "webhook_list",
+            "description": "List the web hooks registered for the company this server is bound to.",
+            "title": "List Web Hooks",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {},
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "webhook_get",
+            "description": "Get one registered web hook including its current failure penalty.",
+            "title": "Get Web Hook",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "id": {
+                  "description": "Numeric id of the registered hook",
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "webhook_register",
+            "description": "Register a web hook so AbraFlexi pushes every change of this company to ``url``. Creates a new hook on the AbraFlexi server (calling it twice registers two hooks, so check webhook_list first). A hook cannot be filtered by evidence; the receiver gets all changes, so only register receivers the user named and ask for confirmation first. Operators can restrict the allowed hosts with ABRAFLEXI_WEBHOOK_ALLOWED_HOSTS.",
+            "title": "Register Web Hook",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": false,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "url": {
+                  "description": "http(s) URL AbraFlexi will POST changes to; must answer 2xx to an empty test call",
+                  "maxLength": 2048,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                "format": {
+                  "default": "JSON",
+                  "description": "Format of the notification body",
+                  "enum": [
+                    "JSON",
+                    "XML"
+                  ],
+                  "type": "string"
+                },
+                "sec_key": {
+                  "anyOf": [
+                    {
+                      "maxLength": 256,
+                      "minLength": 1,
+                      "pattern": "^\\S+$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Optional secret AbraFlexi sends in the X-FB-Hook-SecKey header so the receiver can verify the origin"
+                },
+                "last_version": {
+                  "anyOf": [
+                    {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Start sending from the version following this one (0..globalVersion); defaults to the current globalVersion"
+                },
+                "skip_url_test": {
+                  "default": false,
+                  "description": "Skip the empty test notification AbraFlexi sends at registration",
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "url"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "webhook_unregister",
+            "description": "Unregister a web hook; AbraFlexi stops sending changes to its URL.",
+            "title": "Unregister Web Hook",
+            "annotations": {
+              "destructiveHint": true,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "id": {
+                  "description": "Numeric id of the hook to unregister (see webhook_list)",
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "webhook_retry",
+            "description": "Reset the failure penalty of a hook and make AbraFlexi call its URL immediately.",
+            "title": "Retry Web Hook",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": false,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "id": {
+                  "description": "Numeric id of the hook whose failure penalty should be reset",
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "invoice_issued_match_payment",
+            "description": "Match an issued invoice against a payment document (Parovani plateb).",
+            "title": "Invoice Issued Match Payment",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": false,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "payment_id": {
+                  "type": "string",
+                  "description": "ID (or 'code:X') of the paying document"
+                },
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Invoice ID"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Invoice code (alternative to id)"
+                },
+                "payment_evidence": {
+                  "default": "banka",
+                  "type": "string",
+                  "description": "Evidence of the paying document ('banka',\n'interni-doklad' or 'pokladni-pohyb')"
+                },
+                "zbytek": {
+                  "default": "ignorovat",
+                  "type": "string",
+                  "description": "How to handle any remainder - one of ne|zauctovat|ignorovat|\ncastecnaUhrada|castecnaUhradaNeboZauctovat|castecnaUhradaNeboIgnorovat"
+                },
+                "overpay_to": {
+                  "default": "",
+                  "type": "string",
+                  "description": "Document type code to use for an overpayment, if any"
+                }
+              },
+              "required": [
+                "payment_id"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "invoice_issued_cash_payment",
+            "description": "Pay an issued invoice in cash (Hotovostni uhrada).",
+            "title": "Invoice Issued Cash Payment",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": false,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "description": "Amount to pay"
+                },
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Invoice ID"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Invoice code (alternative to id)"
+                },
+                "extra_fields": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Optional payment properties: 'pokladna' (cash register\ncode, default 'code:POKLADNA KC'), 'typDokl' (cash document type\ncode, default 'code:STANDARD'), 'kurzKDatuUhrady' (bool),\n'datumUhrady' (default today)"
+                }
+              },
+              "required": [
+                "value"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "invoice_issued_deduct_advance",
+            "description": "Deduct an advance invoice from a tax document invoice (Odpocet zaloh a ZDD).",
+            "title": "Invoice Issued Deduct Advance",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": false,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "advance_invoice_id": {
+                  "type": "string",
+                  "description": "ID (or 'code:X') of the advance ('zalohova') invoice being deducted"
+                },
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Invoice ID"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Invoice code (alternative to id)"
+                },
+                "extra_fields": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Deduction properties; 'castkaMen' defaults to the\nadvance invoice's total"
+                }
+              },
+              "required": [
+                "advance_invoice_id"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "invoice_issued_deduct_zdd",
+            "description": "Deduct an advance tax document (ZDD) from an issued invoice (Odpocet zaloh a ZDD).",
+            "title": "Invoice Issued Deduct Zdd",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": false,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "zdd_invoice_id": {
+                  "type": "string",
+                  "description": "ID (or 'code:X') of the ZDD invoice being deducted"
+                },
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Invoice ID"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Invoice code (alternative to id)"
+                },
+                "extra_fields": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Deduction properties; the 'castka*Men' fields default\nto the ZDD invoice's corresponding totals"
+                }
+              },
+              "required": [
+                "zdd_invoice_id"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "invoice_issued_link_zdd",
+            "description": "Link an advance tax document (ZDD) to an income payment (Vazby ZDD).",
+            "title": "Invoice Issued Link Zdd",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": false,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "income_id": {
+                  "type": "string",
+                  "description": "ID (or 'code:X') of the income payment document"
+                },
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Invoice ID"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Invoice code (alternative to id)"
+                },
+                "income_evidence": {
+                  "default": "banka",
+                  "type": "string",
+                  "description": "Evidence of the income payment document ('banka' or 'pokladni-pohyb')"
+                }
+              },
+              "required": [
+                "income_id"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "invoice_issued_unlink_zdd",
+            "description": "Remove an advance tax document (ZDD) bonding from an issued invoice (Vazby ZDD).",
+            "title": "Invoice Issued Unlink Zdd",
+            "annotations": {
+              "destructiveHint": true,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Invoice ID"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Invoice code (alternative to id)"
+                }
+              },
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "invoice_issued_overdue_days",
+            "description": "Get the number of days an invoice is overdue by, given its due date. Pure date arithmetic - does not contact AbraFlexi.",
+            "title": "Invoice Issued Overdue Days",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": false,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "due_date": {
+                  "type": "string",
+                  "description": "Due date as an ISO 'YYYY-MM-DD' string"
+                }
+              },
+              "required": [
+                "due_date"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "invoice_issued_get_email",
+            "description": "Get the best recipient email address for an issued invoice.",
+            "title": "Invoice Issued Get Email",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Invoice ID"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Invoice code (alternative to id)"
+                }
+              },
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "invoice_issued_get_recipients",
+            "description": "Get all recipient email addresses for an issued invoice.",
+            "title": "Invoice Issued Get Recipients",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Invoice ID"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Invoice code (alternative to id)"
+                },
+                "purpose": {
+                  "default": "",
+                  "type": "string",
+                  "description": "Contact purpose (Fak|Obj|Nab|Ppt|Skl|Pok); auto-detected if omitted"
+                }
+              },
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "contact_get_notification_email",
+            "description": "Get the email address to notify for a contact, preferring a primary/ purpose-matching contact over the address's own email.",
+            "title": "Contact Get Notification Email",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Contact ID"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Contact code (alternative to id)"
+                },
+                "purpose": {
+                  "default": "",
+                  "type": "string",
+                  "description": "Contact purpose - one of Fak|Obj|Nab|Ppt|Skl|Pok"
+                }
+              },
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "contact_get_cell_phone",
+            "description": "Get the cell phone number to use for a contact.",
+            "title": "Contact Get Cell Phone",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Contact ID"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Contact code (alternative to id)"
+                },
+                "purpose": {
+                  "default": "",
+                  "type": "string",
+                  "description": "Contact purpose - one of Fak|Obj|Nab|Ppt|Skl|Pok"
+                }
+              },
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "contact_get_any_phone",
+            "description": "Get any usable phone number for a contact, preferring mobile over landline.",
+            "title": "Contact Get Any Phone",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Contact ID"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Contact code (alternative to id)"
+                },
+                "purpose": {
+                  "default": "",
+                  "type": "string",
+                  "description": "Contact purpose - one of Fak|Obj|Nab|Ppt|Skl|Pok"
+                }
+              },
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "contact_get_bank_accounts",
+            "description": "Get the bank account(s) registered for a contact.",
+            "title": "Contact Get Bank Accounts",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Contact ID"
+                },
+                "kod": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Contact code (alternative to id)"
+                }
+              },
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "abraflexi_client_methods",
+            "description": "List public python-abraflexi methods available via bridge calls.",
+            "title": "Abraflexi Client Methods",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": false,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "client_class": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Optional class name to narrow results\n(ReadOnly, ReadWrite, Changes, Adresar, FakturaVydana)"
+                },
+                "include_signatures": {
+                  "default": true,
+                  "type": "boolean",
+                  "description": "Include Python signatures and one-line docs"
+                }
+              },
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "abraflexi_client_call",
+            "description": "Call a public python-abraflexi client method through MCP. This bridge tool is intended for advanced workflows not yet covered by dedicated MCP wrappers.",
+            "title": "Abraflexi Client Call",
+            "annotations": {
+              "destructiveHint": true,
+              "idempotentHint": false,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "client_class": {
+                  "type": "string",
+                  "description": "One of ReadOnly, ReadWrite, Changes, Adresar, FakturaVydana"
+                },
+                "method": {
+                  "type": "string",
+                  "description": "Public method name on the selected client class"
+                },
+                "init": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Optional record selector or initial data passed to constructor"
+                },
+                "evidence": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Evidence name (used mainly with ReadOnly/ReadWrite)"
+                },
+                "company": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Optional company override (dbNazev)"
+                },
+                "method_args": {
+                  "anyOf": [
+                    {
+                      "items": {},
+                      "type": "array"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Positional arguments for the method call"
+                },
+                "method_kwargs": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Keyword arguments for the method call"
+                },
+                "extra_options": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Additional constructor options for the client"
+                }
+              },
+              "required": [
+                "client_class",
+                "method"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "evidence_list",
+            "description": "List all evidences available on the bound AbraFlexi company. Fetches ``/c/{company}/evidence-list.json`` so the result matches the live instance (typically 200+ evidences), not a hardcoded subset.",
+            "title": "Evidence List",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": false,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {},
+              "type": "object",
+              "additionalProperties": false
+            }
+          }
+        ]
       }
     }
-  ]
+  }
 }
