@@ -3909,6 +3909,11 @@
               "additionalProperties": false
             }
           }
+        ],
+        "topics": [
+          "accounting",
+          "erp",
+          "invoicing"
         ]
       }
     }
