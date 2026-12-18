@@ -1,5 +1,5 @@
 [project]
-name = "abraflexi-mcp-server"
+name = "mcp-server-abraflexi"
 version = "1.5.2"
 description = "A comprehensive MCP server for AbraFlexi integration"
 readme = "README.md"
@@ -35,7 +35,6 @@ Documentation = "https://github.com/VitexSoftware/abraflexi-mcp-server#readme"
 
 [project.scripts]
 mcp-server-abraflexi = "abraflexi_mcp_server.server:main"
-abraflexi-mcp = "abraflexi_mcp_server.server:main"  # deprecated alias
 
 [build-system]
 requires = ["setuptools>=61"]

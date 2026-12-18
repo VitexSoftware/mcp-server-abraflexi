@@ -1,6 +1,6 @@
 #!/usr/bin/make -f
 
-export PYBUILD_NAME=abraflexi-mcp-server
+export PYBUILD_NAME=mcp-server-abraflexi
 
 %:
 	dh $@ --with python3 --buildsystem=pybuild
@@ -13,8 +13,8 @@ override_dh_auto_install:
 	dh_auto_install --destdir=debian/mcp-server-abraflexi
 	# Install scripts
 	install -d debian/mcp-server-abraflexi/usr/bin
-	install -m 755 scripts/start_server.py debian/mcp-server-abraflexi/usr/bin/abraflexi-mcp-start
-	install -m 755 scripts/test_server.py debian/mcp-server-abraflexi/usr/bin/abraflexi-mcp-test
+	install -m 755 scripts/start_server.py debian/mcp-server-abraflexi/usr/bin/mcp-server-abraflexi-start
+	install -m 755 scripts/test_server.py debian/mcp-server-abraflexi/usr/bin/mcp-server-abraflexi-test
 	# Install example configuration
-	install -d debian/mcp-server-abraflexi/usr/share/abraflexi-mcp-server
-	install -m 644 .env.example debian/mcp-server-abraflexi/usr/share/abraflexi-mcp-server/
+	install -d debian/mcp-server-abraflexi/usr/share/mcp-server-abraflexi
+	install -m 644 .env.example debian/mcp-server-abraflexi/usr/share/mcp-server-abraflexi/

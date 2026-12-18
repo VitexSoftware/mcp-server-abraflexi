@@ -1,10 +1,10 @@
-.TH ABRAFLEXI-MCP-START 1 "February 2026" "1.0.1" "AbraFlexi MCP Server Manual"
+.TH MCP-SERVER-ABRAFLEXI-START 1 "February 2026" "1.5.4" "AbraFlexi MCP Server Manual"
 .SH NAME
-abraflexi-mcp-start \- validate environment and start the AbraFlexi MCP server
+mcp-server-abraflexi-start \- validate environment and start the AbraFlexi MCP server
 .SH SYNOPSIS
-.B abraflexi-mcp-start
+.B mcp-server-abraflexi-start
 .SH DESCRIPTION
-.B abraflexi-mcp-start
+.B mcp-server-abraflexi-start
 is a startup wrapper for the AbraFlexi MCP server.
 It validates that all required environment variables are set, prints the
 current configuration summary, and then launches the MCP server.
@@ -43,7 +43,7 @@ Enable read-only mode (default: true).
 Enable debug logging.
 .SH FILES
 .TP
-.I /usr/share/abraflexi-mcp-server/.env.example
+.I /usr/share/mcp-server-abraflexi/.env.example
 Example environment variable configuration file.
 .SH EXIT STATUS
 .TP
@@ -53,7 +53,7 @@ Server stopped normally.
 .B 1
 Environment validation failed or startup error.
 .SH SEE ALSO
-.BR abraflexi-mcp (1),
-.BR abraflexi-mcp-test (1)
+.BR mcp-server-abraflexi (1),
+.BR mcp-server-abraflexi-test (1)
 .SH AUTHOR
 Vítězslav Dvořák <info@vitexsoftware.cz>

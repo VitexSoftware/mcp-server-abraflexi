@@ -22,13 +22,13 @@
       <li>Support for STDIO and HTTP transports</li>
     </ul>
   </description>
-  <icon type="stock">abraflexi-mcp-server</icon>
+  <icon type="stock">mcp-server-abraflexi</icon>
   <categories>
     <category>Office</category>
     <category>Finance</category>
   </categories>
   <provides>
-    <binary>abraflexi-mcp</binary>
+    <binary>mcp-server-abraflexi</binary>
   </provides>
   <url type="homepage">https://github.com/VitexSoftware/abraflexi-mcp-server</url>
   <url type="bugtracker">https://github.com/VitexSoftware/abraflexi-mcp-server/issues</url>
